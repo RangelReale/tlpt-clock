@@ -65,8 +65,9 @@ class MainActivity : ComponentActivity() {
             var showingSettings by rememberSaveable { mutableStateOf(false) }
 
             val view = LocalView.current
-            DisposableEffect(view, ui.isRunning) {
-                view.keepScreenOn = ui.isRunning
+            val keepOn = ui.keepScreenOn || ui.isRunning || ui.isThinking
+            DisposableEffect(view, keepOn) {
+                view.keepScreenOn = keepOn
                 onDispose { view.keepScreenOn = false }
             }
 

@@ -11,8 +11,10 @@ A native Android poker clock for TLPT (The Little Poker Table). This first versi
 - **Move between levels by hand:** `‹` and `›` change the level and restart the countdown.
 - **Reset level** restarts the countdown of the current level. It asks first, and it works only while paused.
 - **New game** returns to a paused level 1 and keeps the level length. It works only while paused.
+- **Think timer:** when a player takes too long to decide, tap **Think 30s** under the clock. `−15` and `+15` change its length by 15 seconds, from 15 seconds to 5 minutes. It counts down apart from the level clock, stays at 0 when time is up, and goes away when you tap `×`.
+- **Keep the screen on:** the sun button beside Settings keeps the screen on while the app is open, also when no countdown runs. It is filled while on, and it is off each time the app starts.
 
-The screen stays on while the clock runs. The alarm uses the alarm volume, which the volume keys control while the app is on screen.
+The screen stays on while the clock or the think timer runs. The alarm uses the alarm volume, which the volume keys control while the app is on screen.
 
 ## In the background
 

@@ -17,13 +17,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +60,10 @@ import com.rangelreale.tlptclock.R
 import com.rangelreale.tlptclock.clock.ClockActions
 import com.rangelreale.tlptclock.clock.ClockUiState
 import com.rangelreale.tlptclock.clock.MAX_LENGTH_MINUTES
+import com.rangelreale.tlptclock.clock.MAX_THINK_SECONDS
 import com.rangelreale.tlptclock.clock.MIN_LENGTH_MINUTES
+import com.rangelreale.tlptclock.clock.MIN_THINK_SECONDS
+import com.rangelreale.tlptclock.clock.THINK_STEP_SECONDS
 import com.rangelreale.tlptclock.clock.formatSeconds
 
 private const val BIG_STEP_MINUTES = 5
@@ -68,6 +75,11 @@ private const val BIG_STEP_MINUTES = 5
 private val ONE_ROW_LENGTH_WIDTH = 320.dp
 private const val WARNING_SECONDS = 60L
 private const val URGENT_SECONDS = 10L
+private const val THINK_URGENT_SECONDS = 5L
+private val THINK_ROW_HEIGHT = 48.dp
+
+/** Room for "Reset level" and "New game" beside the two 48 dp icon buttons, as on a 320 dp phone. */
+private val ONE_ROW_BOTTOM_WIDTH = 280.dp
 
 @Composable
 fun ClockScreen(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> Unit = {}) {
@@ -86,6 +98,7 @@ fun ClockScreen(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> U
                 Column(Modifier.weight(3f)) {
                     LevelRow(ui, actions)
                     TimeDisplay(ui, Modifier.weight(1f)) { editingLength = true }
+                    ThinkTimer(ui, actions)
                 }
                 Column(
                     modifier = Modifier
@@ -106,6 +119,7 @@ fun ClockScreen(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> U
             Column {
                 LevelRow(ui, actions)
                 TimeDisplay(ui, Modifier.weight(1f)) { editingLength = true }
+                ThinkTimer(ui, actions)
                 Controls(
                     ui,
                     actions,
@@ -233,6 +247,66 @@ private fun TimeDisplay(ui: ClockUiState, modifier: Modifier, onClick: () -> Uni
     }
 }
 
+/**
+ * A countdown apart from the level clock, for a player who takes too long to decide. While idle it
+ * is a quiet row of text buttons; once started it shows the time left until it is stopped.
+ */
+@Composable
+private fun ThinkTimer(ui: ClockUiState, actions: ClockActions) {
+    val left = ui.thinkSecondsLeft
+    val shorterLabel = stringResource(R.string.think_shorter, THINK_STEP_SECONDS)
+    val longerLabel = stringResource(R.string.think_longer, THINK_STEP_SECONDS)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(THINK_ROW_HEIGHT),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (left == null) {
+            val quiet = ButtonDefaults.textButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(
+                onClick = { actions.changeThinkSeconds(-THINK_STEP_SECONDS) },
+                enabled = ui.thinkSeconds > MIN_THINK_SECONDS,
+                colors = quiet,
+                modifier = Modifier.semantics { contentDescription = shorterLabel },
+            ) { Text("−$THINK_STEP_SECONDS") }
+            TextButton(onClick = actions::startThink, colors = quiet) {
+                Text(stringResource(R.string.think_start, formatThink(ui.thinkSeconds.toLong())))
+            }
+            TextButton(
+                onClick = { actions.changeThinkSeconds(THINK_STEP_SECONDS) },
+                enabled = ui.thinkSeconds < MAX_THINK_SECONDS,
+                colors = quiet,
+                modifier = Modifier.semantics { contentDescription = longerLabel },
+            ) { Text("+$THINK_STEP_SECONDS") }
+        } else {
+            val colors = LocalClockColors.current
+            Text(
+                text = formatThink(left),
+                color = when {
+                    left <= THINK_URGENT_SECONDS -> colors.urgent
+                    else -> colors.warning
+                },
+                fontSize = 36.sp,
+                lineHeight = 36.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            IconButton(onClick = actions::stopThink) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.think_stop))
+            }
+        }
+    }
+}
+
+/** "30s" under a minute, "1:15" from a minute up. */
+private fun formatThink(seconds: Long): String =
+    if (seconds < 60) "${seconds}s" else "%d:%02d".format(seconds / 60, seconds % 60)
+
 @Composable
 private fun Controls(
     ui: ClockUiState,
@@ -282,34 +356,85 @@ private fun Controls(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onResetLevel,
-                enabled = ui.canEdit,
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text(stringResource(R.string.reset_level), maxLines = 1)
+        BottomRow(ui, actions, onResetLevel, onNewGame, onOpenSettings)
+    }
+}
+
+/**
+ * Reset level, New game and the two icon buttons. Where the four do not fit in one row, as in the
+ * controls column of a small landscape phone, the icon buttons get a row of their own.
+ */
+@Composable
+private fun BottomRow(
+    ui: ClockUiState,
+    actions: ClockActions,
+    onResetLevel: () -> Unit,
+    onNewGame: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val oneRow = maxWidth >= ONE_ROW_BOTTOM_WIDTH
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onResetLevel,
+                    enabled = ui.canEdit,
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.reset_level), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onNewGame,
+                    enabled = ui.canEdit,
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.new_game), maxLines = 1)
+                }
+                if (oneRow) IconButtons(ui, actions, onOpenSettings)
             }
-            OutlinedButton(
-                onClick = onNewGame,
-                enabled = ui.canEdit,
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text(stringResource(R.string.new_game), maxLines = 1)
-            }
-            val settingsLabel = stringResource(R.string.settings)
-            OutlinedButton(
-                onClick = onOpenSettings,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics { contentDescription = settingsLabel },
-            ) {
-                Icon(Icons.Filled.Settings, contentDescription = null)
+            if (!oneRow) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) { IconButtons(ui, actions, onOpenSettings) }
             }
         }
+    }
+}
+
+@Composable
+private fun IconButtons(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> Unit) {
+    KeepScreenOnButton(ui.keepScreenOn, actions::toggleKeepScreenOn)
+    val settingsLabel = stringResource(R.string.settings)
+    OutlinedButton(
+        onClick = onOpenSettings,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = settingsLabel },
+    ) {
+        Icon(Icons.Filled.Settings, contentDescription = null)
+    }
+}
+
+/** Filled while on, so it is clear at a glance that the screen will not turn off. */
+@Composable
+private fun KeepScreenOnButton(on: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(R.string.keep_screen_on)
+    OutlinedIconToggleButton(
+        checked = on,
+        onCheckedChange = { onToggle() },
+        colors = IconButtonDefaults.outlinedIconToggleButtonColors(
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Icon(SunIcon, contentDescription = null)
     }
 }
 

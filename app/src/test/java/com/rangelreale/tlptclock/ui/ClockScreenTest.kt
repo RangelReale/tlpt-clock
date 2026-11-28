@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -232,6 +234,51 @@ class ClockScreenTest {
         compose.onNodeWithText("New game").performClick()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Level 2").assertExists()
+    }
+
+    @Test
+    fun `the think timer starts, counts down and goes away when stopped`() {
+        val vm = show()
+        compose.onNodeWithContentDescription("Think time 15 seconds longer").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Think time 15 seconds longer").performClick()
+        compose.onNodeWithText("Think 30s").performClick()
+        compose.onNodeWithText("30s").assertExists()
+        // The level clock is not touched.
+        compose.onNodeWithText("Start").assertExists()
+
+        time = 8_000
+        vm.tick()
+        compose.onNodeWithText("22s").assertExists()
+        save("portrait-think")
+
+        compose.onNodeWithContentDescription("Stop the think timer").performClick()
+        compose.onNodeWithText("22s").assertDoesNotExist()
+        compose.onNodeWithText("Think 30s").assertExists()
+    }
+
+    @Test
+    fun `the keep screen on button toggles and starts off`() {
+        val vm = show()
+        assertEquals(false, vm.ui.value.keepScreenOn)
+        compose.onNodeWithContentDescription("Keep the screen on").assertIsOff().performClick()
+        assertTrue(vm.ui.value.keepScreenOn)
+        compose.onNodeWithContentDescription("Keep the screen on").assertIsOn()
+        save("portrait-screen-on")
+        compose.onNodeWithContentDescription("Keep the screen on").performClick()
+        assertEquals(false, vm.ui.value.keepScreenOn)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun `landscape think screenshot`() {
+        val vm = show()
+        vm.startThink()
+        time = 26_000
+        vm.tick()
+        save("landscape-think")
     }
 
     @Test
