@@ -4,7 +4,14 @@
 /.idea/
 .DS_Store
 build/
-/captures
+captures/
+.kotlin/
 *.apk
 *.jks
 *.keystore
+
+# personal-rules: worktrees and machine-local notes never get committed.
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+local/
