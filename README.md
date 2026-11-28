@@ -51,10 +51,10 @@ The tests run without a device. They do not cover the length dialog, because its
 
 GitHub Actions runs two workflows:
 
-- **CI** runs the unit tests and builds the debug APK on every push and pull request. The APK and the layout pictures are saved with the run.
-- **Release** runs when you push a version tag such as `v0.2.0`. It builds the APK and attaches it to a GitHub release for that tag. The app's version name is the tag without the `v`, and its version code is the workflow run number.
+- **CI** runs the unit tests and lint and builds the debug APK on pushes to `master` and on pull requests. Changes to documentation only skip the build. The APK and the layout pictures are saved with the run. On pull requests it also checks the changelog fragments.
+- **Release** runs when you push a version tag such as `v1.2.0`, or `v1.2.0-rc.1` for a prerelease. It builds the signed APK and attaches it to a GitHub release for that tag. The app's version name is the tag without the `v`, and its version code is `major × 10000 + minor × 100 + patch` (10200 for 1.2.0).
 
-The release notes come from [CHANGELOG.md](CHANGELOG.md), which follows the Keep a Changelog format. The workflow uses the section whose version matches the tag, so `v0.2.0` uses the section `## [0.2.0]`. Before you push a tag, move the entries under "Unreleased" into a section for the new version. If there is no matching section, GitHub writes notes from the commits instead.
+The release notes come from [CHANGELOG.md](CHANGELOG.md), which follows the Keep a Changelog format. The workflow uses the section whose version matches the tag, so `v0.2.0` uses the section `## [0.2.0]`. Changes add a fragment to [changelog.d/](changelog.d/README.md) instead of editing `CHANGELOG.md`; a release merges the fragments into a section for the new version. If there is no matching section, GitHub writes notes from the commits instead.
 
 The release APK is signed with the key stored in these repository secrets:
 
@@ -65,6 +65,10 @@ The release APK is signed with the key stored in these repository secrets:
 | `RELEASE_KEY_ALIAS` | The key alias |
 | `RELEASE_KEY_PASSWORD` | The key password |
 
-Without these secrets, the release gets the debug APK instead.
+Without these secrets, the release fails rather than publish a debug-signed APK.
 
-To build a signed release APK locally, set the same values as environment variables, with `RELEASE_KEYSTORE_FILE` holding the path to the keystore instead of its base64 text. Then run `./gradlew :app:assembleRelease`.
+To build a signed release APK locally, set the same values as environment variables, with `RELEASE_KEYSTORE_FILE` holding the path to the keystore instead of its base64 text. Then run `./gradlew :app:assembleRelease -PappVersion=1.2.0`.
+
+## License
+
+[MIT](LICENSE).
