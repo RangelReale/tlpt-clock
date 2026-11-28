@@ -204,4 +204,39 @@ class ClockViewModelTest {
         vm.setLengthMinutes(1000)
         assertEquals(MAX_LENGTH_MINUTES, vm.ui.value.lengthMinutes)
     }
+
+    @Test
+    fun `the think timer counts down apart from the level clock and stays at zero until stopped`() {
+        val vm = viewModel()
+        assertEquals(30, vm.ui.value.thinkSeconds)
+        assertNull(vm.ui.value.thinkSecondsLeft)
+
+        vm.changeThinkSeconds(15)
+        assertEquals(45, vm.ui.value.thinkSeconds)
+        vm.startThink()
+        assertEquals(45L, vm.ui.value.thinkSecondsLeft)
+        assertTrue(vm.ui.value.isThinking)
+        assertFalse(vm.ui.value.isRunning)
+
+        time = 44_500
+        vm.tick()
+        assertEquals(1L, vm.ui.value.thinkSecondsLeft)
+        time = 60_000
+        vm.tick()
+        assertEquals(0L, vm.ui.value.thinkSecondsLeft)
+        assertFalse(vm.ui.value.isThinking)
+
+        vm.stopThink()
+        assertNull(vm.ui.value.thinkSecondsLeft)
+        assertEquals(45, vm.ui.value.thinkSeconds)
+    }
+
+    @Test
+    fun `the think length stays within its limits`() {
+        val vm = viewModel()
+        repeat(5) { vm.changeThinkSeconds(-15) }
+        assertEquals(15, vm.ui.value.thinkSeconds)
+        repeat(50) { vm.changeThinkSeconds(15) }
+        assertEquals(300, vm.ui.value.thinkSeconds)
+    }
 }

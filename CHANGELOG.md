@@ -10,6 +10,10 @@ Before you push a tag, move the entries under "Unreleased" into a new section fo
 
 ## [Unreleased]
 
+### Added
+
+- A think timer under the clock: a separate 30-second countdown, changed in 15-second steps, for a player who takes too long to decide.
+
 ## [1.1.1] - 2026-11-05
 
 ### Fixed

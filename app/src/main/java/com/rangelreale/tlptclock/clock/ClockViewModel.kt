@@ -16,6 +16,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
+const val THINK_STEP_SECONDS = 15
+const val MIN_THINK_SECONDS = 15
+const val MAX_THINK_SECONDS = 300
+const val DEFAULT_THINK_SECONDS = 30
+
 /** What the screen shows. It changes at most once per second while the clock runs. */
 data class ClockUiState(
     val level: Int,
@@ -25,7 +30,14 @@ data class ClockUiState(
     val isAtLevelStart: Boolean,
     val blindsUp: Boolean,
     val isAlarmRinging: Boolean = false,
+    /** The length the think timer starts with. */
+    val thinkSeconds: Int = DEFAULT_THINK_SECONDS,
+    /** The think timer's countdown, or null when it is not shown. It stays at 0 until stopped. */
+    val thinkSecondsLeft: Long? = null,
 ) {
+    /** The think timer still counts down. */
+    val isThinking: Boolean get() = (thinkSecondsLeft ?: 0) > 0
+
     /** The level length can change, and the level or game can restart, only while paused. */
     val canEdit: Boolean get() = !isRunning && !isAlarmRinging
 }
@@ -39,12 +51,24 @@ interface ClockActions {
     fun previousLevel()
     fun newGame()
     fun setLengthMinutes(minutes: Int)
+
+    /** Changes the think timer's length by [deltaSeconds], within its limits. */
+    fun changeThinkSeconds(deltaSeconds: Int)
+
+    /** Starts the think timer, which runs apart from the level clock. */
+    fun startThink()
+
+    /** Stops the think timer and hides it. */
+    fun stopThink()
 }
 
 class ClockViewModel(
     private val controller: ClockController,
     private val now: () -> Long,
 ) : ViewModel(), ClockActions {
+
+    private var thinkSeconds = DEFAULT_THINK_SECONDS
+    private var thinkEndsAtMs: Long? = null
 
     private val _ui = MutableStateFlow(currentUi())
     val ui: StateFlow<ClockUiState> = _ui.asStateFlow()
@@ -57,13 +81,13 @@ class ClockViewModel(
     }
 
     /**
-     * Keeps the screen current while the caller stays active. It only loops while the clock runs or
-     * shows "Blinds up".
+     * Keeps the screen current while the caller stays active. It only loops while the clock runs,
+     * shows "Blinds up" or the think timer counts down.
      */
     suspend fun runTicker() {
         tick()
-        ui.distinctUntilChangedBy { it.isRunning || it.blindsUp }.collectLatest { state ->
-            while (state.isRunning || state.blindsUp) {
+        ui.distinctUntilChangedBy { it.needsTicks }.collectLatest { state ->
+            while (state.needsTicks) {
                 tick()
                 delay(TICK_MS)
             }
@@ -97,6 +121,21 @@ class ClockViewModel(
         state.withLevelLength(allowed * MS_PER_MINUTE, t)
     }
 
+    override fun changeThinkSeconds(deltaSeconds: Int) {
+        thinkSeconds = (thinkSeconds + deltaSeconds).coerceIn(MIN_THINK_SECONDS, MAX_THINK_SECONDS)
+        publish()
+    }
+
+    override fun startThink() {
+        thinkEndsAtMs = now() + thinkSeconds * MS_PER_SECOND
+        publish()
+    }
+
+    override fun stopThink() {
+        thinkEndsAtMs = null
+        publish()
+    }
+
     /** Ignores the change unless the clock is paused, in case a tap arrives as the clock starts. */
     private fun editCommand(change: (ClockState, Long) -> ClockState) {
         if (currentUi().canEdit) command(change)
@@ -126,11 +165,16 @@ class ClockViewModel(
             blindsUp = ringing || clock.waitingForAlarm ||
                 (endedAt != null && t - endedAt < BLINDS_UP_MS),
             isAlarmRinging = ringing,
+            thinkSeconds = thinkSeconds,
+            thinkSecondsLeft = thinkEndsAtMs?.let { wholeSecondsLeft((it - t).coerceAtLeast(0)) },
         )
     }
 
+    private val ClockUiState.needsTicks: Boolean get() = isRunning || blindsUp || isThinking
+
     companion object {
         private const val TICK_MS = 100L
+        private const val MS_PER_SECOND = 1_000L
         private const val BLINDS_UP_MS = 10_000L
 
         fun factory(context: Context): ViewModelProvider.Factory = viewModelFactory {

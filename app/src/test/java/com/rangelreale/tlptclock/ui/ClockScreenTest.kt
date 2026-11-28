@@ -235,6 +235,39 @@ class ClockScreenTest {
     }
 
     @Test
+    fun `the think timer starts, counts down and goes away when stopped`() {
+        val vm = show()
+        compose.onNodeWithContentDescription("Think time 15 seconds longer").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").performClick()
+        compose.onNodeWithContentDescription("Think time 15 seconds shorter").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Think time 15 seconds longer").performClick()
+        compose.onNodeWithText("Think 30s").performClick()
+        compose.onNodeWithText("30s").assertExists()
+        // The level clock is not touched.
+        compose.onNodeWithText("Start").assertExists()
+
+        time = 8_000
+        vm.tick()
+        compose.onNodeWithText("22s").assertExists()
+        save("portrait-think")
+
+        compose.onNodeWithContentDescription("Stop the think timer").performClick()
+        compose.onNodeWithText("22s").assertDoesNotExist()
+        compose.onNodeWithText("Think 30s").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun `landscape think screenshot`() {
+        val vm = show()
+        vm.startThink()
+        time = 26_000
+        vm.tick()
+        save("landscape-think")
+    }
+
+    @Test
     fun `portrait screenshot`() = screenshot("portrait")
 
     @Test
