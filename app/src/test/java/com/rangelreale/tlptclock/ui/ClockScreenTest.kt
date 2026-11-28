@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -255,6 +257,18 @@ class ClockScreenTest {
         compose.onNodeWithContentDescription("Stop the think timer").performClick()
         compose.onNodeWithText("22s").assertDoesNotExist()
         compose.onNodeWithText("Think 30s").assertExists()
+    }
+
+    @Test
+    fun `the keep screen on button toggles and starts off`() {
+        val vm = show()
+        assertEquals(false, vm.ui.value.keepScreenOn)
+        compose.onNodeWithContentDescription("Keep the screen on").assertIsOff().performClick()
+        assertTrue(vm.ui.value.keepScreenOn)
+        compose.onNodeWithContentDescription("Keep the screen on").assertIsOn()
+        save("portrait-screen-on")
+        compose.onNodeWithContentDescription("Keep the screen on").performClick()
+        assertEquals(false, vm.ui.value.keepScreenOn)
     }
 
     @Test

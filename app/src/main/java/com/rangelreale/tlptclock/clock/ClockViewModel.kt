@@ -34,6 +34,8 @@ data class ClockUiState(
     val thinkSeconds: Int = DEFAULT_THINK_SECONDS,
     /** The think timer's countdown, or null when it is not shown. It stays at 0 until stopped. */
     val thinkSecondsLeft: Long? = null,
+    /** The screen stays on even with no countdown running. Off whenever the app starts. */
+    val keepScreenOn: Boolean = false,
 ) {
     /** The think timer still counts down. */
     val isThinking: Boolean get() = (thinkSecondsLeft ?: 0) > 0
@@ -60,6 +62,9 @@ interface ClockActions {
 
     /** Stops the think timer and hides it. */
     fun stopThink()
+
+    /** Turns keeping the screen on with no countdown running on or off. */
+    fun toggleKeepScreenOn()
 }
 
 class ClockViewModel(
@@ -69,6 +74,7 @@ class ClockViewModel(
 
     private var thinkSeconds = DEFAULT_THINK_SECONDS
     private var thinkEndsAtMs: Long? = null
+    private var keepScreenOn = false
 
     private val _ui = MutableStateFlow(currentUi())
     val ui: StateFlow<ClockUiState> = _ui.asStateFlow()
@@ -136,6 +142,11 @@ class ClockViewModel(
         publish()
     }
 
+    override fun toggleKeepScreenOn() {
+        keepScreenOn = !keepScreenOn
+        publish()
+    }
+
     /** Ignores the change unless the clock is paused, in case a tap arrives as the clock starts. */
     private fun editCommand(change: (ClockState, Long) -> ClockState) {
         if (currentUi().canEdit) command(change)
@@ -166,6 +177,7 @@ class ClockViewModel(
                 (endedAt != null && t - endedAt < BLINDS_UP_MS),
             isAlarmRinging = ringing,
             thinkSeconds = thinkSeconds,
+            keepScreenOn = keepScreenOn,
             thinkSecondsLeft = thinkEndsAtMs?.let { wholeSecondsLeft((it - t).coerceAtLeast(0)) },
         )
     }

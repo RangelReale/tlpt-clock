@@ -26,6 +26,7 @@
     <string name="think_shorter">Think time %1$d seconds shorter</string>
     <string name="think_longer">Think time %1$d seconds longer</string>
     <string name="think_stop">Stop the think timer</string>
+    <string name="keep_screen_on">Keep the screen on</string>
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="theme">Theme</string>

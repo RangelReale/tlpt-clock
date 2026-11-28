@@ -24,8 +24,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +77,9 @@ private const val WARNING_SECONDS = 60L
 private const val URGENT_SECONDS = 10L
 private const val THINK_URGENT_SECONDS = 5L
 private val THINK_ROW_HEIGHT = 48.dp
+
+/** Room for "Reset level" and "New game" beside the two 48 dp icon buttons, as on a 320 dp phone. */
+private val ONE_ROW_BOTTOM_WIDTH = 280.dp
 
 @Composable
 fun ClockScreen(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> Unit = {}) {
@@ -351,34 +356,85 @@ private fun Controls(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onResetLevel,
-                enabled = ui.canEdit,
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text(stringResource(R.string.reset_level), maxLines = 1)
+        BottomRow(ui, actions, onResetLevel, onNewGame, onOpenSettings)
+    }
+}
+
+/**
+ * Reset level, New game and the two icon buttons. Where the four do not fit in one row, as in the
+ * controls column of a small landscape phone, the icon buttons get a row of their own.
+ */
+@Composable
+private fun BottomRow(
+    ui: ClockUiState,
+    actions: ClockActions,
+    onResetLevel: () -> Unit,
+    onNewGame: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val oneRow = maxWidth >= ONE_ROW_BOTTOM_WIDTH
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onResetLevel,
+                    enabled = ui.canEdit,
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.reset_level), maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onNewGame,
+                    enabled = ui.canEdit,
+                    contentPadding = PaddingValues(4.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.new_game), maxLines = 1)
+                }
+                if (oneRow) IconButtons(ui, actions, onOpenSettings)
             }
-            OutlinedButton(
-                onClick = onNewGame,
-                enabled = ui.canEdit,
-                contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Text(stringResource(R.string.new_game), maxLines = 1)
-            }
-            val settingsLabel = stringResource(R.string.settings)
-            OutlinedButton(
-                onClick = onOpenSettings,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics { contentDescription = settingsLabel },
-            ) {
-                Icon(Icons.Filled.Settings, contentDescription = null)
+            if (!oneRow) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                ) { IconButtons(ui, actions, onOpenSettings) }
             }
         }
+    }
+}
+
+@Composable
+private fun IconButtons(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> Unit) {
+    KeepScreenOnButton(ui.keepScreenOn, actions::toggleKeepScreenOn)
+    val settingsLabel = stringResource(R.string.settings)
+    OutlinedButton(
+        onClick = onOpenSettings,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = settingsLabel },
+    ) {
+        Icon(Icons.Filled.Settings, contentDescription = null)
+    }
+}
+
+/** Filled while on, so it is clear at a glance that the screen will not turn off. */
+@Composable
+private fun KeepScreenOnButton(on: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(R.string.keep_screen_on)
+    OutlinedIconToggleButton(
+        checked = on,
+        onCheckedChange = { onToggle() },
+        colors = IconButtonDefaults.outlinedIconToggleButtonColors(
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Icon(SunIcon, contentDescription = null)
     }
 }
 
