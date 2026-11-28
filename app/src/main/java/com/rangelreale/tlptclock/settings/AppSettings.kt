@@ -34,6 +34,8 @@ data class AppSettings(
     val vibrate: Boolean = false,
     /** The next level starts only when the alarm stops by itself or the user stops it. */
     val waitForAlarm: Boolean = true,
+    /** The screen stays on whenever the app is open, not only while a countdown runs. */
+    val keepScreenOn: Boolean = false,
 )
 
 /**
@@ -56,6 +58,7 @@ class SettingsStore private constructor(private val prefs: SharedPreferences) {
             if (new.soundUri != null) putString(KEY_URI, new.soundUri.toString()) else remove(KEY_URI)
             putBoolean(KEY_VIBRATE, new.vibrate)
             putBoolean(KEY_WAIT, new.waitForAlarm)
+            putBoolean(KEY_SCREEN_ON, new.keepScreenOn)
         }
         _settings.value = new
     }
@@ -69,6 +72,7 @@ class SettingsStore private constructor(private val prefs: SharedPreferences) {
             soundUri = prefs.getString(KEY_URI, null)?.let(Uri::parse),
             vibrate = prefs.getBoolean(KEY_VIBRATE, defaults.vibrate),
             waitForAlarm = prefs.getBoolean(KEY_WAIT, defaults.waitForAlarm),
+            keepScreenOn = prefs.getBoolean(KEY_SCREEN_ON, defaults.keepScreenOn),
         )
     }
 
@@ -79,6 +83,7 @@ class SettingsStore private constructor(private val prefs: SharedPreferences) {
         private const val KEY_URI = "sound_uri"
         private const val KEY_VIBRATE = "vibrate"
         private const val KEY_WAIT = "wait_for_alarm"
+        private const val KEY_SCREEN_ON = "keep_screen_on"
 
         @Volatile
         private var instance: SettingsStore? = null

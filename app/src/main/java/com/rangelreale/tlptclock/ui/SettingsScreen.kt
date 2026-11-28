@@ -100,6 +100,11 @@ fun SettingsScreen(
                 ) { onChange { it.copy(theme = mode) } }
             }
         }
+        SwitchRow(
+            stringResource(R.string.keep_screen_on),
+            stringResource(R.string.keep_screen_on_detail),
+            settings.keepScreenOn,
+        ) { on -> onChange { it.copy(keepScreenOn = on) } }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         SectionTitle(stringResource(R.string.level_end_alarm))

@@ -34,11 +34,12 @@ class SettingsStoreTest {
                 vibrate = true,
                 ringCount = 7,
                 waitForAlarm = false,
+                keepScreenOn = true,
             )
         }
         SettingsStore.resetForTest()
         assertEquals(
-            AppSettings(ThemeMode.LIGHT, AlarmSound.DEVICE_SOUND, 7, uri, true, false),
+            AppSettings(ThemeMode.LIGHT, AlarmSound.DEVICE_SOUND, 7, uri, true, false, true),
             SettingsStore.get(context).settings.value,
         )
     }

@@ -13,6 +13,7 @@ Before you push a tag, move the entries under "Unreleased" into a new section fo
 ### Added
 
 - A think timer under the clock: a separate 30-second countdown, changed in 15-second steps, for a player who takes too long to decide.
+- A "Keep the screen on" setting, off by default, that keeps the screen on whenever the app is open.
 
 ## [1.1.1] - 2026-11-05
 

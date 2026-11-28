@@ -32,6 +32,8 @@
     <string name="theme_system">Same as the device</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="keep_screen_on">Keep the screen on</string>
+    <string name="keep_screen_on_detail">While the app is open. When this is off, the screen stays on only while the clock or the think timer counts down.</string>
     <string name="level_end_alarm">Alarm when a level ends</string>
     <string name="sound_beeps">Beeps</string>
     <string name="ring_count">Number of rings</string>

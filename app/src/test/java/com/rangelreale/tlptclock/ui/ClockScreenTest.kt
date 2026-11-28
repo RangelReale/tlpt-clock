@@ -107,6 +107,10 @@ class ClockScreenTest {
 
         compose.onNodeWithText("Vibrate").performClick()
         assertTrue(settings.value.vibrate)
+
+        assertEquals(false, settings.value.keepScreenOn)
+        compose.onNodeWithText("Keep the screen on").performClick()
+        assertTrue(settings.value.keepScreenOn)
     }
 
     @Test
