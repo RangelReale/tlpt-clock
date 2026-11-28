@@ -5,8 +5,15 @@ plugins {
 }
 
 // Release signing comes from environment variables, so that no key or password is in the
-// repository. Without them, the release build is unsigned and the CI attaches the debug APK instead.
+// repository. Without them, a local release build is unsigned; the release workflow refuses to
+// publish one.
 val releaseKeystore: String? = System.getenv("RELEASE_KEYSTORE_FILE")
+
+// The version is the release tag, never a value in source: 1.2.3 or 1.2.3-rc.1 has code 10203.
+val appVersion = (findProperty("appVersion") as String?) ?: "0.0.0"
+val appVersionCode = appVersion.substringBefore('-').split('.').map { it.toInt() }
+    .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
+    .coerceAtLeast(1) // Android needs a positive code, also for builds without a version.
 
 android {
     namespace = "com.rangelreale.tlptclock"
@@ -16,9 +23,9 @@ android {
         applicationId = "com.rangelreale.tlptclock"
         minSdk = 26
         targetSdk = 35
-        // The release workflow sets these from the run number and the tag.
-        versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "1.1.1"
+        // The release workflow passes the tag without its "v" as -PappVersion.
+        versionCode = appVersionCode
+        versionName = appVersion
     }
 
     signingConfigs {
