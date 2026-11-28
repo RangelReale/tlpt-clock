@@ -6,9 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The release workflow uses the section whose version matches the pushed tag as the release notes.
-Before you push a tag, move the entries under "Unreleased" into a new section for that version.
+Changes add fragments to `changelog.d/`; a release merges them into a new section for its version.
 
 ## [Unreleased]
+
+## [1.2.0] - 2026-11-28
 
 ### Added
 
