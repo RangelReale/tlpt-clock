@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -114,7 +113,7 @@ fun SettingsScreen(
                 selected = settings.sound == AlarmSound.DEVICE_SOUND,
             ) { onChange { it.copy(sound = AlarmSound.DEVICE_SOUND) } }
             if (settings.sound == AlarmSound.DEVICE_SOUND) {
-                OutlinedButton(
+                AccentOutlinedButton(
                     onClick = onPickSound,
                     modifier = Modifier.padding(start = 48.dp, bottom = 8.dp),
                 ) { Text(stringResource(R.string.choose_sound)) }

@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -201,7 +200,7 @@ private fun LevelRow(ui: ClockUiState, actions: ClockActions) {
 
 @Composable
 private fun ArrowButton(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
+    AccentOutlinedButton(
         onClick = onClick,
         enabled = enabled,
         contentPadding = PaddingValues(0.dp),
@@ -376,7 +375,7 @@ private fun BottomRow(
         val oneRow = maxWidth >= ONE_ROW_BOTTOM_WIDTH
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                AccentOutlinedButton(
                     onClick = onResetLevel,
                     enabled = ui.canEdit,
                     contentPadding = PaddingValues(4.dp),
@@ -384,7 +383,7 @@ private fun BottomRow(
                 ) {
                     Text(stringResource(R.string.reset_level), maxLines = 1)
                 }
-                OutlinedButton(
+                AccentOutlinedButton(
                     onClick = onNewGame,
                     enabled = ui.canEdit,
                     contentPadding = PaddingValues(4.dp),
@@ -408,7 +407,7 @@ private fun BottomRow(
 private fun IconButtons(ui: ClockUiState, actions: ClockActions, onOpenSettings: () -> Unit) {
     KeepScreenOnButton(ui.keepScreenOn, actions::toggleKeepScreenOn)
     val settingsLabel = stringResource(R.string.settings)
-    OutlinedButton(
+    AccentOutlinedButton(
         onClick = onOpenSettings,
         contentPadding = PaddingValues(0.dp),
         modifier = Modifier
@@ -478,7 +477,7 @@ private fun LengthStepper(
             label = stringResource(R.string.shorter),
             enabled = canShorten,
         ) { actions.setLengthMinutes(ui.lengthMinutes - 1) }
-        OutlinedButton(
+        AccentOutlinedButton(
             onClick = onEditLength,
             enabled = ui.canEdit,
             contentPadding = PaddingValues(0.dp),
